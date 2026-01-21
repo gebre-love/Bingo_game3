@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ቢንጎ በኮሚሽን</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f2f5; margin: 0; padding: 10px; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .bet-options { display: flex; justify-content: space-around; margin: 15px 0; }
+        .bet-btn { padding: 12px; border: 2px solid #2980b9; border-radius: 10px; cursor: pointer; background: white; width: 28%; font-weight: bold; }
+        .bet-btn.active { background: #2980b9; color: white; }
+        .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 15px 0; }
+        .cell { aspect-ratio: 1/1; border: 2px solid #333; display: flex; align-items: center; justify-content: center; font-weight: bold; border-radius: 8px; cursor: pointer; background: #fff; }
+        .cell.clicked { background: #27ae60; color: white; border-color: #27ae60; }
+        #caller { font-size: 60px; font-weight: bold; color: #e74c3c; margin: 10px 0; }
+        button.main-btn { padding: 15px; width: 100%; border-radius: 12px; border: none; background: #2980b9; color: white; font-weight: bold; cursor: pointer; }
+        #withdraw { display: none; background: #fff3cd; padding: 15px; border-radius: 15px; margin-top: 15px; border: 1px solid #ffeeba; }
+        input { width: 90%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; }
+        .info-text { font-size: 14px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h3>የቢንጎ ጨዋታ 🎰</h3>
+    <div id="setup-area">
+        <p>የመጫወቻ መጠን ይምረጡ (20% አገልግሎት ተቆራጭ አለው)</p>
+        <div class="bet-options">
+            <div class="bet-btn" onclick="selectBet(10, this)">10 ብር</div>
+            <div class="bet-btn" onclick="selectBet(20, this)">20 ብር</div>
+            <div class="bet-btn" onclick="selectBet(30, this)">30 ብር</div>
+        </div>
+        <div id="payment-instruction" style="display:none; margin-top: 20px;">
+            <p>እባክዎ <b id="selected-amt">0</b> ብር በቴሌብር ይላኩ</p>
+            <p style="color:blue; font-weight:bold; font-size: 20px;">09XXXXXXXX</p> <button class="main-btn" onclick="startGame()">ብር ልኬያለሁ - ጀምር</button>
+        </div>
+    </div>
+
+    <div id="game-area" style="display:none;">
+        <div id="caller">0</div>
+        <button class="main-btn" onclick="callNum()" style="background:#e67e22;">ቁጥር ጥራ!</button>
+        <div class="grid" id="bingoGrid"></div>
+    </div>
+
+    <div id="withdraw">
+        <h4 style="color: #856404;">🎉 እንኳን ደስ አለህ! 🎉</h4>
+        <p id="win-summary" style="font-weight: bold;"></p>
+        <p class="info-text">20% የአገልግሎት ክፍያ ተቀንሶ የሚላክላችሁ መጠን ነው።</p>
+        <input type="text" id="bank" placeholder="የባንክ/ቴሌብር ስም">
+        <input type="number" id="acc" placeholder="የአካውንት/ስልክ ቁጥር">
+        <button class="main-btn" onclick="finishGame()" style="background:#27ae60;">የክፍያ ጥያቄ ላክ</button>
+    </div>
+</div>
+
+<script>
+    let bet = 0;
+    let called = [];
+
+    function selectBet(amt, el) {
+        bet = amt;
+        document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('selected-amt').innerText = amt;
+        document.getElementById('payment-instruction').style.display = 'block';
+    }
+
+    function startGame() {
+        document.getElementById('setup-area').style.display = 'none';
+        document.getElementById('game-area').style.display = 'block';
+        const grid = document.getElementById('bingoGrid');
+        grid.innerHTML = '';
+        for(let i=0; i<25; i++) {
+            let d = document.createElement('div'); d.className='cell';
+            d.innerText = Math.floor(Math.random() * 75) + 1;
+            d.onclick = function() {
+                if(called.includes(parseInt(this.innerText))) {
+                    this.classList.toggle('clicked');
+                    if(document.querySelectorAll('.cell.clicked').length >= 5) showWithdraw();
+                }
+            };
+            grid.appendChild(d);
+        }
+    }
+
+    function callNum() {
+        let n; do { n = Math.floor(Math.random() * 75) + 1; } while(called.includes(n));
+        called.push(n); document.getElementById('caller').innerText = n;
+    }
+
+    function showWithdraw() {
+        const winAmount = bet * 2; // አሸናፊው ድርብ ያገኛል ተብሎ ከታሰበ
+        const netAmount = winAmount * 0.8; // 20% ቅናሽ
+        document.getElementById('withdraw').style.display = 'block';
+        document.getElementById('win-summary').innerText = `ጠቅላላ ድል፡ ${winAmount} ብር | የሚላክሎት፡ ${Math.floor(netAmount)} ብር`;
+    }
+
+    function finishGame() {
+        const bank = document.getElementById('bank').value;
+        const acc = document.getElementById('acc').value;
+        if(bank && acc) {
+            alert("የክፍያ ጥያቄዎ ተልኳል!");
+            location.reload();
+        } else { alert("እባክዎ መረጃዎን ያስገቡ!"); }
+    }
+</script>
+</body>
+</html>
